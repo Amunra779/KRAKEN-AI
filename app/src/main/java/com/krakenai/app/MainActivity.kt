@@ -118,6 +118,8 @@ fun KrakenDashboard(activity: Activity) {
     var refreshToken by remember { mutableIntStateOf(0) }
     var account by remember { mutableStateOf(SimulationEngine.load(activity)) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
+    val modePrefs = activity.getSharedPreferences("kraken_modes", Activity.MODE_PRIVATE)
+    var selectedMode by remember { mutableStateOf(modePrefs.getString("mode", "SIMULAZIONE") ?: "SIMULAZIONE") }
 
     LaunchedEffect(refreshToken) {
         loading = true
@@ -138,6 +140,32 @@ fun KrakenDashboard(activity: Activity) {
     ) {
         Text("KRAKEN AI", color = Cyan, fontSize = 30.sp, fontWeight = FontWeight.Black)
         Text("BITCOIN INTELLIGENCE  •  BTC/USD  •  KRAKEN", color = Muted, fontSize = 11.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("MODALITÀ OPERATIVA", color = Cyan, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { selectedMode = "SIMULAZIONE"; modePrefs.edit().putString("mode", selectedMode).apply() },
+                        modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (selectedMode == "SIMULAZIONE") Green else Color(0xFF203449), contentColor = if (selectedMode == "SIMULAZIONE") Background else Color.White)) {
+                        Text("SIMULA", fontSize = 10.sp)
+                    }
+                    Button(onClick = { selectedMode = "ANALISI"; modePrefs.edit().putString("mode", selectedMode).apply() },
+                        modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (selectedMode == "ANALISI") Cyan else Color(0xFF203449), contentColor = Background)) {
+                        Text("ANALISI AI", fontSize = 10.sp)
+                    }
+                    Button(onClick = { }, enabled = false, modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
+                        Text("REALE 🔒", fontSize = 10.sp)
+                    }
+                }
+                Text(when (selectedMode) {
+                    "ANALISI" -> "Analisi automatica attiva: controlli periodici e notifiche dei nuovi segnali. Nessun acquisto viene eseguito."
+                    else -> "Simulazione attiva: puoi provare acquisti e vendite con denaro virtuale."
+                }, color = Muted, fontSize = 11.sp)
+                Text("Trading reale disattivato e bloccato: questa versione non invia ordini a Kraken.", color = Red, fontSize = 10.sp)
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PREZZO BITCOIN", color = Muted, fontSize = 12.sp)
@@ -166,12 +194,12 @@ fun KrakenDashboard(activity: Activity) {
                     Button(onClick = {
                         try { account = SimulationEngine.buy(activity, price, 100.0); actionMessage = "Acquisto virtuale di 100 USD completato" }
                         catch (e: Exception) { actionMessage = e.message }
-                    }, enabled = price > 0 && account.usd >= 100, modifier = Modifier.weight(1f),
+                    }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && account.usd >= 100, modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Background)) { Text("COMPRA 100 $") }
                     Button(onClick = {
                         try { account = SimulationEngine.sellAll(activity, price); actionMessage = "Vendita virtuale completata" }
                         catch (e: Exception) { actionMessage = e.message }
-                    }, enabled = price > 0 && account.btc > 0, modifier = Modifier.weight(1f),
+                    }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && account.btc > 0, modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White)) { Text("VENDI TUTTO") }
                 }
                 Text("Commissione simulata 0,26% • stop-loss -3% • take-profit +6%", color = Muted, fontSize = 10.sp)
