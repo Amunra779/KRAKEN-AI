@@ -71,15 +71,8 @@ object SimulationEngine {
         return sellAmount(context, price, a.btc * price)
     }
 
-    fun checkRiskLevels(context: Context, price: Double): SimAccount {
-        val a = load(context)
-        if (a.btc <= 0 || a.averageEntry <= 0) return a
-        return when {
-            price <= a.averageEntry * 0.97 -> sellAll(context, price)
-            price >= a.averageEntry * 1.06 -> sellAll(context, price)
-            else -> a
-        }
-    }
+    // Le operazioni restano manuali: nessuna vendita automatica in simulazione.
+    fun checkRiskLevels(context: Context, price: Double): SimAccount = load(context)
 
     private fun save(context: Context, a: SimAccount): SimAccount {
         val arr = JSONArray()
