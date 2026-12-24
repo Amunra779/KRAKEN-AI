@@ -47,7 +47,7 @@ data class MarketData(
 
 object KrakenApi {
     suspend fun fetch(): MarketData = withContext(Dispatchers.IO) {
-        val conn = (URL("https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=60").openConnection() as HttpURLConnection)
+        val conn = (URL("https://api.kraken.com/0/public/OHLC?pair=XBTEUR&interval=60").openConnection() as HttpURLConnection)
         conn.connectTimeout = 15000
         conn.readTimeout = 15000
         try {
@@ -118,6 +118,7 @@ fun KrakenDashboard(activity: Activity) {
     var refreshToken by remember { mutableIntStateOf(0) }
     var account by remember { mutableStateOf(SimulationEngine.load(activity)) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
+    var tradeAmountText by remember { mutableStateOf("1,00") }
     val modePrefs = activity.getSharedPreferences("kraken_modes", Activity.MODE_PRIVATE)
     var selectedMode by remember { mutableStateOf(modePrefs.getString("mode", "SIMULAZIONE") ?: "SIMULAZIONE") }
 
@@ -169,7 +170,7 @@ fun KrakenDashboard(activity: Activity) {
         Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PREZZO BITCOIN", color = Muted, fontSize = 12.sp)
-                Text(data?.let { "$" + "%,.2f".format(it.price) } ?: "—", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                Text(data?.let { "€" + "%,.2f".format(it.price) } ?: "—", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                 Text("Dati pubblici Kraken • candele 1 ora", color = Muted, fontSize = 11.sp)
             }
         }
@@ -185,24 +186,48 @@ fun KrakenDashboard(activity: Activity) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("PORTAFOGLIO VIRTUALE", color = Cyan, fontWeight = FontWeight.Bold)
                 Metric("Valore totale", "$" + "%,.2f".format(equity))
-                Metric("Saldo USD", "$" + "%,.2f".format(account.usd))
+                Metric("Saldo EUR", "€" + "%,.2f".format(account.usd))
                 Metric("Bitcoin", "%.6f BTC".format(account.btc))
                 Metric("Profitto non realizzato", "$" + "%,.2f".format(unrealized))
                 Metric("Profitto realizzato", "$" + "%,.2f".format(account.realizedPnl))
                 Metric("Prezzo medio di carico", if (account.averageEntry > 0) "$" + "%,.2f".format(account.averageEntry) else "—")
+                OutlinedTextField(
+                    value = tradeAmountText,
+                    onValueChange = { value -> tradeAmountText = value.filter { it.isDigit() || it == ',' || it == '.' }.take(12) },
+                    label = { Text("Importo in euro (minimo 1 €)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        focusedBorderColor = Cyan, unfocusedBorderColor = Muted,
+                        focusedLabelColor = Cyan, unfocusedLabelColor = Muted
+                    )
+                )
+                val requestedEur = tradeAmountText.replace(",", ".").toDoubleOrNull() ?: 0.0
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = {
-                        try { account = SimulationEngine.buy(activity, price, 100.0); actionMessage = "Acquisto virtuale di 100 USD completato" }
-                        catch (e: Exception) { actionMessage = e.message }
-                    }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && account.usd >= 100, modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Background)) { Text("COMPRA 100 $") }
+                        try {
+                            account = SimulationEngine.buy(activity, price, requestedEur)
+                            actionMessage = "Acquisto simulato di €" + "%.2f".format(requestedEur) + " completato"
+                        } catch (e: Exception) { actionMessage = e.message }
+                    }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && requestedEur >= 1.0 && account.usd >= requestedEur,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Background)) { Text("ACQUISTA BTC") }
                     Button(onClick = {
-                        try { account = SimulationEngine.sellAll(activity, price); actionMessage = "Vendita virtuale completata" }
-                        catch (e: Exception) { actionMessage = e.message }
-                    }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && account.btc > 0, modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White)) { Text("VENDI TUTTO") }
+                        try {
+                            account = SimulationEngine.sellAmount(activity, price, requestedEur)
+                            actionMessage = "Vendita simulata per €" + "%.2f".format(requestedEur) + " completata"
+                        } catch (e: Exception) { actionMessage = e.message }
+                    }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && requestedEur >= 1.0 && account.btc * price >= requestedEur,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White)) { Text("VENDI IMPORTO") }
                 }
-                Text("Commissione simulata 0,26% • stop-loss -3% • take-profit +6%", color = Muted, fontSize = 10.sp)
+                OutlinedButton(onClick = {
+                    try { account = SimulationEngine.sellAll(activity, price); actionMessage = "Vendita di tutti i BTC virtuali completata" }
+                    catch (e: Exception) { actionMessage = e.message }
+                }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && account.btc > 0,
+                    modifier = Modifier.fillMaxWidth()) { Text("VENDI TUTTO", color = Red) }
+                Text("Commissione simulata 0,26% • saldo virtuale in euro", color = Muted, fontSize = 10.sp)
                 actionMessage?.let { Text(it, color = Cyan, fontSize = 12.sp) }
             }
         }
