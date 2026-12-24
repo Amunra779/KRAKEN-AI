@@ -35,8 +35,8 @@ object SimulationEngine {
         )
     }
 
-    fun buy(context: Context, price: Double, amountUsd: Double = 100.0): SimAccount {
-        require(price > 0 && amountUsd > 0)
+    fun buy(context: Context, price: Double, amountUsd: Double = 1.0): SimAccount {
+        require(price > 0 && amountUsd >= 1.0) { "L’acquisto minimo è 1 €" }
         val a = load(context)
         require(a.usd >= amountUsd) { "Saldo virtuale insufficiente" }
         val fee = amountUsd * FEE_RATE
@@ -48,17 +48,27 @@ object SimulationEngine {
             history = (listOf(msg) + a.history).take(100), lastAction = msg))
     }
 
+    fun sellAmount(context: Context, price: Double, amountEur: Double): SimAccount {
+        require(price > 0 && amountEur >= 1.0) { "La vendita minima è 1 €" }
+        val a = load(context)
+        require(a.btc > 0) { "Non ci sono BTC virtuali da vendere" }
+        val gross = amountEur.coerceAtMost(a.btc * price)
+        val soldBtc = gross / price
+        val fee = gross * FEE_RATE
+        val net = gross - fee
+        val pnl = net - (soldBtc * a.averageEntry)
+        val remainingBtc = (a.btc - soldBtc).coerceAtLeast(0.0)
+        val msg = "VENDITA simulata: €" + "%.2f".format(net) + " • " + "%.8f".format(soldBtc) + " BTC • risultato €" + "%.2f".format(pnl)
+        return save(context, a.copy(usd = a.usd + net, btc = remainingBtc,
+            averageEntry = if (remainingBtc < 1e-10) 0.0 else a.averageEntry,
+            realizedPnl = a.realizedPnl + pnl, history = (listOf(msg) + a.history).take(100), lastAction = msg))
+    }
+
     fun sellAll(context: Context, price: Double): SimAccount {
         require(price > 0)
         val a = load(context)
         require(a.btc > 0) { "Non ci sono BTC virtuali da vendere" }
-        val gross = a.btc * price
-        val fee = gross * FEE_RATE
-        val net = gross - fee
-        val pnl = net - (a.btc * a.averageEntry)
-        val msg = "VENDITA simulata: $${"%.2f".format(net)} • risultato $${"%.2f".format(pnl)}"
-        return save(context, a.copy(usd = a.usd + net, btc = 0.0, averageEntry = 0.0,
-            realizedPnl = a.realizedPnl + pnl, history = (listOf(msg) + a.history).take(100), lastAction = msg))
+        return sellAmount(context, price, a.btc * price)
     }
 
     fun checkRiskLevels(context: Context, price: Double): SimAccount {
