@@ -12,7 +12,7 @@ data class SimAccount(
     val history: List<String>,
     val lastAction: String
 ) {
-    val equity: Double get() = usd
+    val equity: Double get() = eur
 }
 
 object SimulationEngine {
@@ -43,7 +43,7 @@ object SimulationEngine {
         val bought = (amountUsd - fee) / price
         val newBtc = a.btc + bought
         val newEntry = if (newBtc == 0.0) 0.0 else ((a.btc * a.averageEntry) + (bought * price)) / newBtc
-        val msg = "ACQUISTO simulato: ${"%.6f".format(bought)} BTC a $${"%.2f".format(price)} • commissione $${"%.2f".format(fee)}"
+        val msg = "ACQUISTO simulato: ${"%.6f".format(bought)} BTC a €${"%.2f".format(price)} • commissione €${"%.2f".format(fee)}"
         return save(context, a.copy(usd = a.usd - amountUsd, btc = newBtc, averageEntry = newEntry,
             history = (listOf(msg) + a.history).take(100), lastAction = msg))
     }
