@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +45,7 @@ private val Red = Color(0xFFFF657A)
 data class MarketData(
     val price: Double, val rsi: Double, val ema20: Double, val ema50: Double,
     val ema200: Double, val macd: Double, val upper: Double, val lower: Double,
-    val atr: Double, val volume: Double, val signal: String
+    val atr: Double, val volume: Double, val signal: String, val chart: List<Double>
 )
 
 object KrakenApi {
@@ -77,7 +80,7 @@ object KrakenApi {
                 rsi > 70 && price < e20 && macd < 0 -> "POSSIBILE VENDI"
                 else -> "ATTENDI"
             }
-            MarketData(price, rsi, e20, e50, e200, macd, avg + 2 * sd, avg - 2 * sd, atr, volumes.last(), signal)
+            MarketData(price, rsi, e20, e50, e200, macd, avg + 2 * sd, avg - 2 * sd, atr, volumes.last(), signal, closes.takeLast(48))
         } finally { conn.disconnect() }
     }
 
@@ -140,7 +143,7 @@ fun KrakenDashboard(activity: Activity) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("KRAKEN AI", color = Cyan, fontSize = 30.sp, fontWeight = FontWeight.Black)
-        Text("BITCOIN INTELLIGENCE  •  BTC/USD  •  KRAKEN", color = Muted, fontSize = 11.sp)
+        Text("BITCOIN INTELLIGENCE  •  BTC/EUR  •  KRAKEN", color = Muted, fontSize = 11.sp)
         Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("MODALITÀ OPERATIVA", color = Cyan, fontWeight = FontWeight.Bold)
@@ -175,6 +178,19 @@ fun KrakenDashboard(activity: Activity) {
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("ANDAMENTO BTC/EUR", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("48 ORE • 1H", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                PriceChart(data?.chart ?: emptyList())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("48h fa", color = Muted, fontSize = 10.sp)
+                    Text("Adesso", color = Muted, fontSize = 10.sp)
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("SEGNALE TECNICO", color = Muted, fontSize = 12.sp)
                 val signal = data?.signal ?: "IN ATTESA DEI DATI"
@@ -185,12 +201,12 @@ fun KrakenDashboard(activity: Activity) {
         Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("PORTAFOGLIO VIRTUALE", color = Cyan, fontWeight = FontWeight.Bold)
-                Metric("Valore totale", "$" + "%,.2f".format(equity))
+                Metric("Valore totale", "€" + "%,.2f".format(equity))
                 Metric("Saldo EUR", "€" + "%,.2f".format(account.usd))
                 Metric("Bitcoin", "%.6f BTC".format(account.btc))
-                Metric("Profitto non realizzato", "$" + "%,.2f".format(unrealized))
-                Metric("Profitto realizzato", "$" + "%,.2f".format(account.realizedPnl))
-                Metric("Prezzo medio di carico", if (account.averageEntry > 0) "$" + "%,.2f".format(account.averageEntry) else "—")
+                Metric("Profitto non realizzato", "€" + "%,.2f".format(unrealized))
+                Metric("Profitto realizzato", "€" + "%,.2f".format(account.realizedPnl))
+                Metric("Prezzo medio di carico", if (account.averageEntry > 0) "€" + "%,.2f".format(account.averageEntry) else "—")
                 OutlinedTextField(
                     value = tradeAmountText,
                     onValueChange = { value -> tradeAmountText = value.filter { it.isDigit() || it == ',' || it == '.' }.take(12) },
@@ -235,13 +251,13 @@ fun KrakenDashboard(activity: Activity) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("INDICATORI TECNICI", color = Cyan, fontWeight = FontWeight.Bold)
                 Metric("RSI 14", data?.let { "%.2f".format(it.rsi) } ?: "—")
-                Metric("EMA 20", data?.let { "$" + "%,.2f".format(it.ema20) } ?: "—")
-                Metric("EMA 50", data?.let { "$" + "%,.2f".format(it.ema50) } ?: "—")
-                Metric("EMA 200", data?.let { "$" + "%,.2f".format(it.ema200) } ?: "—")
+                Metric("EMA 20", data?.let { "€" + "%,.2f".format(it.ema20) } ?: "—")
+                Metric("EMA 50", data?.let { "€" + "%,.2f".format(it.ema50) } ?: "—")
+                Metric("EMA 200", data?.let { "€" + "%,.2f".format(it.ema200) } ?: "—")
                 Metric("MACD", data?.let { "%.2f".format(it.macd) } ?: "—")
-                Metric("Bollinger superiore", data?.let { "$" + "%,.2f".format(it.upper) } ?: "—")
-                Metric("Bollinger inferiore", data?.let { "$" + "%,.2f".format(it.lower) } ?: "—")
-                Metric("ATR 14 (range medio)", data?.let { "$" + "%,.2f".format(it.atr) } ?: "—")
+                Metric("Bollinger superiore", data?.let { "€" + "%,.2f".format(it.upper) } ?: "—")
+                Metric("Bollinger inferiore", data?.let { "€" + "%,.2f".format(it.lower) } ?: "—")
+                Metric("ATR 14 (range medio)", data?.let { "€" + "%,.2f".format(it.atr) } ?: "—")
                 Metric("Volume ultima candela", data?.let { "%.4f BTC".format(it.volume) } ?: "—")
             }
         }
@@ -259,6 +275,28 @@ fun KrakenDashboard(activity: Activity) {
             Text("AGGIORNA DATI", fontWeight = FontWeight.Bold)
         }
         Text("Monitoraggio automatico in background: controllo periodico circa ogni 15 minuti (Android può ritardarlo). Solo simulazione, nessun ordine reale.", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun PriceChart(values: List<Double>) {
+    Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+        if (values.size < 2) return@Canvas
+        val low = values.minOrNull() ?: return@Canvas
+        val high = values.maxOrNull() ?: return@Canvas
+        val range = (high - low).takeIf { it > 0.0 } ?: 1.0
+        val path = Path()
+        values.forEachIndexed { index, value ->
+            val x = size.width * index / (values.size - 1).toFloat()
+            val y = size.height - ((value - low) / range).toFloat() * (size.height - 12f) - 6f
+            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        for (i in 1..3) {
+            val y = size.height * i / 4f
+            drawLine(Color(0xFF203449), androidx.compose.ui.geometry.Offset(0f, y),
+                androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1f)
+        }
+        drawPath(path, color = Cyan, style = Stroke(width = 4f))
     }
 }
 
