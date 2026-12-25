@@ -26,7 +26,7 @@ object SimulationEngine {
         val historyJson = JSONArray(raw)
         val history = (0 until historyJson.length()).map { historyJson.getString(it) }
         return SimAccount(
-            eur = p.getFloat("eur", STARTING_EUR.toFloat()).toDouble(),
+            eur = p.getFloat("eur", p.getFloat("usd", STARTING_EUR.toFloat())).toDouble(),
             btc = p.getFloat("btc", 0f).toDouble(),
             averageEntry = p.getFloat("entry", 0f).toDouble(),
             realizedPnl = p.getFloat("pnl", 0f).toDouble(),
