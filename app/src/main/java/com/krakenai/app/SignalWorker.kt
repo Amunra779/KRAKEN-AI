@@ -30,7 +30,7 @@ class SignalWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("KRAKEN AI • " + signal)
-            .setContentText("BTC/USD: " + "$" + "%.2f".format(price) + " • Segnale tecnico da verificare")
+            .setContentText("BTC/EUR: " + "€" + "%.2f".format(price) + " • Segnale tecnico da verificare")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()
