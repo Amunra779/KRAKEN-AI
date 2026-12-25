@@ -35,16 +35,16 @@ object SimulationEngine {
         )
     }
 
-    fun buy(context: Context, price: Double, amountUsd: Double = 1.0): SimAccount {
-        require(price > 0 && amountUsd >= 1.0) { "L’acquisto minimo è 1 €" }
+    fun buy(context: Context, price: Double, amountEur: Double = 1.0): SimAccount {
+        require(price > 0 && amountEur >= 1.0) { "L’acquisto minimo è 1 €" }
         val a = load(context)
-        require(a.eur >= amountUsd) { "Saldo virtuale insufficiente" }
-        val fee = amountUsd * FEE_RATE
-        val bought = (amountUsd - fee) / price
+        require(a.eur >= amountEur) { "Saldo virtuale insufficiente" }
+        val fee = amountEur * FEE_RATE
+        val bought = (amountEur - fee) / price
         val newBtc = a.btc + bought
         val newEntry = if (newBtc == 0.0) 0.0 else ((a.btc * a.averageEntry) + (bought * price)) / newBtc
-        val msg = "ACQUISTO simulato: €{"%.6f".format(bought)} BTC a €€{"%.2f".format(price)} • commissione €€{"%.2f".format(fee)}"
-        return save(context, a.copy(eur = a.eur - amountUsd, btc = newBtc, averageEntry = newEntry,
+        val msg = "ACQUISTO simulato: ${"%.6f".format(bought)} BTC a €${"%.2f".format(price)} • commissione €${"%.2f".format(fee)}"
+        return save(context, a.copy(eur = a.eur - amountEur, btc = newBtc, averageEntry = newEntry,
             history = (listOf(msg) + a.history).take(100), lastAction = msg))
     }
 
