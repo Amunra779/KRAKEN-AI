@@ -202,7 +202,7 @@ fun KrakenDashboard(activity: Activity) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("PORTAFOGLIO VIRTUALE", color = Cyan, fontWeight = FontWeight.Bold)
                 Metric("Valore totale", "€" + "%,.2f".format(equity))
-                Metric("Saldo EUR", "€" + "%,.2f".format(account.usd))
+                Metric("Saldo EUR", "€" + "%,.2f".format(account.eur))
                 Metric("Bitcoin", "%.6f BTC".format(account.btc))
                 Metric("Profitto non realizzato", "€" + "%,.2f".format(unrealized))
                 Metric("Profitto realizzato", "€" + "%,.2f".format(account.realizedPnl))
@@ -226,7 +226,7 @@ fun KrakenDashboard(activity: Activity) {
                             account = SimulationEngine.buy(activity, price, requestedEur)
                             actionMessage = "Acquisto simulato di €" + "%.2f".format(requestedEur) + " completato"
                         } catch (e: Exception) { actionMessage = e.message }
-                    }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && requestedEur >= 1.0 && account.usd >= requestedEur,
+                    }, enabled = selectedMode == "SIMULAZIONE" && price > 0 && requestedEur >= 1.0 && account.eur >= requestedEur,
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Background)) { Text("ACQUISTA BTC") }
                     Button(onClick = {
