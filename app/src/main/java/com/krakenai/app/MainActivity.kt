@@ -136,7 +136,7 @@ fun KrakenDashboard(activity: Activity) {
     }
 
     val price = data?.price ?: 0.0
-    val equity = account.usd + account.btc * price
+    val equity = account.eur + account.btc * price
     val unrealized = if (account.btc > 0) account.btc * (price - account.averageEntry) else 0.0
     Column(
         Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState()).padding(18.dp),
